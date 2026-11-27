@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Remapper
+Comment=Universal controller input remapper
+Exec=remapper
+Categories=Utility;Game;
+Terminal=false
