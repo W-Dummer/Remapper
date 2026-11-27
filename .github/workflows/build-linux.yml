@@ -43,8 +43,18 @@ jobs:
           Name=Remapper
           Comment=Universal controller input remapper
           Exec=remapper
+          Icon=remapper
           Categories=Utility;Game;
           Terminal=false
+          EOF
+          mkdir -p AppDir/usr/share/icons/hicolor/scalable/apps
+          cat > AppDir/usr/share/icons/hicolor/scalable/apps/remapper.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+            <rect x="8" y="8" width="112" height="112" rx="24" fill="#263445"/>
+            <path d="M35 48h58v12H35zm0 20h58v12H35z" fill="#fff"/>
+            <circle cx="43" cy="42" r="8" fill="#54c7a5"/>
+            <circle cx="85" cy="86" r="8" fill="#54c7a5"/>
+          </svg>
           EOF
           desktop-file-validate AppDir/usr/share/applications/remapper.desktop
 
