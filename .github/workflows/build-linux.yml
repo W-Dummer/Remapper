@@ -21,7 +21,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            cmake ninja-build g++ git pkg-config \
+            cmake ninja-build g++ git pkg-config curl file patchelf \
             qt6-base-dev libudev-dev libibus-1.0-dev
 
       - name: Configure
@@ -30,9 +30,59 @@ jobs:
       - name: Build
         run: cmake --build build --parallel 2
 
-      - name: Upload application
+      - name: Prepare AppDir
+        run: |
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications
+          cat > AppDir/usr/share/applications/remapper.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Remapper
+          Comment=Universal controller input remapper
+          Exec=remapper
+          Terminal=false
+          Categories=Utility;Game;
+          EOF
+          SDL_LIBRARY="$(find build -name 'libSDL3.so' -print -quit)"
+          if [ -z "$SDL_LIBRARY" ]; then
+            echo "Could not find the SDL3 shared library produced by the build."
+            exit 1
+          fi
+          echo "SDL_LIBRARY=$SDL_LIBRARY" >> "$GITHUB_ENV"
+
+      - name: Download linuxdeploy and Qt plugin
+        run: |
+          curl -L --fail --retry 3 \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
+            -o linuxdeploy-x86_64.AppImage
+          curl -L --fail --retry 3 \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage \
+            -o linuxdeploy-plugin-qt
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      - name: Bundle Qt, SDL3, and create AppImage
+        run: |
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export QMAKE=/usr/lib/qt6/bin/qmake
+          ./linuxdeploy-x86_64.AppImage \
+            --appdir AppDir \
+            --executable build/remapper \
+            --library "$SDL_LIBRARY" \
+            --desktop-file AppDir/usr/share/applications/remapper.desktop \
+            --plugin qt \
+            --output appimage
+          APPIMAGE="$(find . -maxdepth 1 -type f -name '*.AppImage' ! -name 'linuxdeploy*' -print -quit)"
+          if [ -z "$APPIMAGE" ]; then
+            echo "linuxdeploy did not produce an AppImage."
+            exit 1
+          fi
+          mv "$APPIMAGE" Remapper-x86_64.AppImage
+          chmod +x Remapper-x86_64.AppImage
+          file Remapper-x86_64.AppImage
+
+      - name: Upload AppImage
         uses: actions/upload-artifact@v4
         with:
-          name: remapper-linux-x86_64
-          path: build/remapper
+          name: Remapper-Linux-x86_64-AppImage
+          path: Remapper-x86_64.AppImage
           if-no-files-found: error
