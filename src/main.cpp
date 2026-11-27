@@ -186,9 +186,9 @@ private:
             const auto axis = static_cast<SDL_GamepadAxis>(i);
             const char *name = SDL_GetGamepadStringForAxis(axis);
             const Sint16 value = SDL_GetGamepadAxis(gamepad, axis);
-            lines << QString("  %-18s %1").arg(
+            lines << QString("  %1 %2").arg(
                 name ? QString::fromUtf8(name) : QString("Axis %1").arg(i),
-                18, QChar(' ')).arg(value);
+                -18).arg(value);
         }
 
         lines << "" << "BUTTONS (held)";
